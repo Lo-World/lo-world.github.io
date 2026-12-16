@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -34,9 +34,18 @@ a:focus-visible{outline:1px solid #9fbcff}
 .nogl nav a{position:static;width:auto;margin:0;opacity:1;visibility:visible;display:flex;align-items:center}
 .nogl a span{position:static;transform:none}
 </style>
+<script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+        "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.webgpu.js",
+        "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.tsl.js"
+      }
+    }
+  </script>
 </head>
 <body>
-<canvas aria-hidden="true"></canvas>
+<div id="stage" aria-hidden="true"></div>
 <h1>Lo World</h1>
 <nav aria-label="Lo World on other platforms">
 <a class="b" style="--h:36px" href="https://open.spotify.com/artist/0fGmmU50oCV2JhQIrzb8YI?si=Au2jvzabTGqz0zfSdR8vLg"><span><img src="images/Spotify.png" alt="Spotify"></span></a>
@@ -48,217 +57,6 @@ a:focus-visible{outline:1px solid #9fbcff}
 <a class="s t" style="--h:21px" href="https://www.instagram.com/lo.world/"><span><img src="images/Instagram.png" alt="Instagram"></span></a>
 <a class="s b" style="--h:23px" href="https://www.tiktok.com/@lo.world?is_from_webapp=1&amp;sender_device=pc"><span><img src="images/TikTok.png" alt="TikTok"></span></a>
 </nav>
-<script>
-// ===== SETTINGS =====
-const GHOST = 0.30;   // how visible the big Lo. is behind the stars (0 to 1)
-
-// Your Lo. logo, traced from logo.png (1000 x 512)
-const LOGO = "M996 456 989 445 978 437 968 436 956 442 931 462 920 496 949 507 967 503 987 489 998 477 999 464ZM839 385 839 400 836 417 821 435 807 445 782 456 730 469 672 477 643 475 593 459 576 448 569 438 570 429 579 415 600 394 641 363 671 347 757 329 769 329 786 333 818 353 833 370ZM869 386 860 358 843 326 829 314 807 303 780 294 728 297 657 315 630 327 614 337 539 406 530 424 530 439 537 458 550 473 588 496 615 505 640 510 665 512 695 509 794 485 826 473 845 463 857 451 865 432 869 412ZM128 5 99 101 36 346 0 466 19 479 41 489 86 494 134 495 346 480 476 488 473 469 359 450 202 451 129 459 95 460 68 455 52 444 48 430 151 23 141 0Z";
-
-// Lyra: [right ascension, declination, glow size], same order as the links
-const STARS = [[279.23,38.78,1.7],[281.08,39.67,1.1],[281.19,37.61,1.1],[283.63,36.90,1.1],[282.52,33.36,1.15],[284.74,32.69,1.2],[288.44,39.15,.6],[289.09,38.13,.6]];
-const LINES = [[0,1],[0,2],[1,2],[2,3],[3,5],[5,4],[4,2],[3,7],[7,6]];
-
-const links = [...document.querySelectorAll("nav a")];
-links.forEach(a => { a.target = "_blank"; a.rel = "noopener"; });
-const cv = document.querySelector("canvas");
-const gl = cv.getContext("webgl", { alpha: false, antialias: false });
-const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const N = Math.min(innerWidth, innerHeight) < 600 ? 26000 : 50000;
-
-// nudge any logo that would run off the side of the screen
-function keepOnScreen() {
-  links.forEach(a => {
-    const s = a.querySelector("span");
-    s.style.translate = "0px";
-    const r = s.getBoundingClientRect();
-    const dx = Math.max(8 - r.left, 0) - Math.max(r.right - (innerWidth - 8), 0);
-    s.style.translate = dx + "px";
-  });
-}
-
-const VS = `
-attribute vec2 aFrom,aLogo,aEnd; attribute vec4 aLook,aRand;
-uniform vec2 uRes,uMouse; uniform float uTime,uG,uC,uPx,uDpr,uHot,uFlash;
-varying float vA; varying vec3 vC;
-void main(){
-  float t=uTime;
-  // reverse explosion: rush inward, faster and faster
-  float k=clamp(uG*1.35-aRand.z*.35,0.,1.);
-  float g=k*k*k;
-  vec2 p=mix(aFrom,aLogo,g);
-  // then drift out into the constellation
-  float c=smoothstep(0.,1.,clamp(uC*1.5-aRand.x*.5,0.,1.));
-  vec2 e=aEnd-p;
-  p=mix(p,aEnd,c)+vec2(-e.y,e.x)*sin(c*3.14159)*.3*(aRand.y-.5);
-  float kind=aLook.z;
-  p+=(kind>2.5&&kind<3.5?3.:1.)*vec2(sin(t*.8+aRand.x*40.),cos(t*.7+aRand.y*40.))*uPx*g;
-  vec2 m=p-uMouse; float l=length(m)/(70.*uPx);
-  p+=m/(length(m)+.001)*exp(-l*l)*28.*uPx*(kind>1.5&&kind<2.5?1.-c:1.);
-  float hot=abs(aLook.w-uHot)<.5?c:0.;
-  gl_Position=vec4(p/uRes*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
-  gl_PointSize=(1.+1.5*aRand.w)*uPx*uDpr*mix(1.,aLook.x,c)*(1.+.5*hot);
-  float tw=.8+.2*sin(t*(1.+2.*aRand.y)+aRand.z*30.);
-  vA=mix(.45+.55*aRand.w,aLook.y*tw,c)*(1.+.9*hot)*(1.+1.6*uFlash);
-  vC=mix(vec3(1.),vec3(.68,.78,1.),c*step(.5,aRand.z));
-}`;
-
-const FS = `precision mediump float; varying float vA; varying vec3 vC;
-void main(){ vec2 q=gl_PointCoord-.5; float a=smoothstep(1.,.2,dot(q,q)*4.)*vA; gl_FragColor=vec4(vC*a,a); }`;
-
-if (gl) start(); else document.body.className = "nogl";
-
-function start() {
-  const pg = gl.createProgram();
-  [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(([type, src]) => {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    gl.attachShader(pg, s);
-  });
-  gl.linkProgram(pg);
-  if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) { document.body.className = "nogl"; return; }
-  gl.useProgram(pg);
-
-  // find every pixel inside the logo
-  const m = document.createElement("canvas");
-  m.width = 1000; m.height = 512;
-  const ctx = m.getContext("2d");
-  ctx.fill(new Path2D(LOGO), "evenodd");
-  const px = ctx.getImageData(0, 0, 1000, 512).data, ink = [];
-  for (let i = 0; i < 512000; i++) if (px[i * 4 + 3] > 128) ink.push(i);
-
-  const R = Math.random;
-  const gauss = () => Math.sqrt(-2 * Math.log(R() || 1e-6)) * Math.cos(6.2832 * R());
-  const seed = Array.from({ length: N }, () => ({
-    r: [R(), R(), R(), R()], k: ink[R() * ink.length | 0],
-    u: R(), v: R(), a: gauss(), b: gauss()
-  }));
-  const attrs = [["aFrom",2],["aLogo",2],["aEnd",2],["aLook",4],["aRand",4]].map(([n, size]) => ({
-    size, loc: gl.getAttribLocation(pg, n), buf: gl.createBuffer(), data: new Float32Array(N * size)
-  }));
-
-  let W, H, dpr, unit;
-  function layout() {
-    dpr = Math.min(devicePixelRatio || 1, 2);
-    W = innerWidth; H = innerHeight;
-    cv.width = W * dpr; cv.height = H * dpr;
-    gl.viewport(0, 0, cv.width, cv.height);
-    unit = Math.max(.8, Math.min(W, H) / 850);
-
-    // place the constellation, leaving room around it for the logos
-    const pts = STARS.map(s => [-(s[0] - 284.16) * .809, -(s[1] - 36.18)]);
-    const top = H * .16, bottom = H - 96, side = Math.max(62, W * .12);
-    let sx = (W - 2 * side) / 8, sy = (bottom - top) / 7;
-    sx = Math.min(sx, sy * 1.5); sy = Math.min(sy, sx * 1.7);
-    const pos = pts.map(p => [W / 2 + p[0] * sx, (top + bottom) / 2 + p[1] * sy]);
-    links.forEach((a, i) => { a.style.left = pos[i][0] + "px"; a.style.top = pos[i][1] + "px"; });
-    keepOnScreen();
-
-    const big = Math.min(W * .9, H * 1.3, 1100);
-    const ghosts = Math.min(N * .25, big * 7) / N;
-    const far = Math.hypot(W, H) / 2;
-
-    seed.forEach((p, i) => {
-      const lx = ((p.k % 1000) + p.u) / 1000 - .5;
-      const ly = (((p.k / 1000 | 0) + p.v) / 512 - .5) * .512;
-      const logo = [W / 2 + lx * big, H / 2 + ly * big];
-      const angle = Math.atan2(ly, lx) + p.a * .5, dist = far * (1 + p.r[0]);
-      const from = [W / 2 + Math.cos(angle) * dist, H / 2 + Math.sin(angle) * dist];
-      const f = i / N;
-      let end, size, alpha, kind, id = -9;
-
-      if (f < ghosts) {                 // the faint Lo. left behind
-        end = [logo[0] + p.a * 2 * unit, logo[1] + p.b * 2 * unit];
-        size = p.r[1] > .97 ? 1.7 : .8;
-        alpha = GHOST * (.6 + .9 * p.r[2]);
-        kind = 4;
-      } else if (f < ghosts + .2) {     // constellation lines
-        const [a, b] = LINES[i % LINES.length], A = pos[a], B = pos[b];
-        const t = .06 + .88 * p.u, j = p.a * (p.r[1] < .9 ? .8 : 5) * unit;
-        const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy);
-        end = [A[0] + dx * t - dy / L * j, A[1] + dy * t + dx / L * j];
-        size = .85; alpha = (a > 5 || b > 5) ? .2 : .42; kind = 1;
-      } else if (f < ghosts + .4) {     // stars: core, halo, four rays
-        id = i % 8;
-        const s = STARS[id][2] * unit, r = p.r[1];
-        let ox = p.a * 3 * s, oy = p.b * 3 * s;
-        if (r > .7) { ox *= 4; oy *= 4; }
-        if (r > .9) {
-          const q = p.a * 11 * s;
-          if (p.u < .5) { ox = q; oy = p.b * .4; } else { ox = p.b * .4; oy = q; }
-        }
-        end = [pos[id][0] + ox, pos[id][1] + oy];
-        size = r > .7 ? .7 : 1.2 * STARS[id][2];
-        alpha = r > .7 ? .28 : .7;
-        kind = 2;
-      } else {                          // background sky
-        end = [p.u * W, p.v * H];
-        size = p.r[1] > .995 ? 2.2 : .6;
-        alpha = .05 + .3 * p.r[2] ** 4;
-        kind = 3;
-      }
-
-      attrs[0].data.set(from, i * 2);
-      attrs[1].data.set(logo, i * 2);
-      attrs[2].data.set(end, i * 2);
-      attrs[3].data.set([size, alpha, kind, id], i * 4);
-      attrs[4].data.set(p.r, i * 4);
-    });
-
-    attrs.forEach(q => {
-      gl.bindBuffer(gl.ARRAY_BUFFER, q.buf);
-      gl.bufferData(gl.ARRAY_BUFFER, q.data, gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(q.loc);
-      gl.vertexAttribPointer(q.loc, q.size, gl.FLOAT, false, 0, 0);
-    });
-  }
-
-  const U = {};
-  ["uRes","uMouse","uTime","uG","uC","uPx","uDpr","uHot","uFlash"].forEach(n => U[n] = gl.getUniformLocation(pg, n));
-
-  let hot = -9, mx = -999, my = -999, skip = still ? 20 : 0;
-  const t0 = performance.now();
-  const clamp = x => Math.min(Math.max(x, 0), 1);
-
-  links.forEach((a, i) => {
-    ["pointerenter","focus"].forEach(e => a.addEventListener(e, () => hot = i));
-    ["pointerleave","blur"].forEach(e => a.addEventListener(e, () => hot = -9));
-    a.querySelector("img").addEventListener("load", keepOnScreen);
-  });
-  addEventListener("pointermove", e => { mx = e.clientX; my = e.clientY; });
-  addEventListener("pointerup", e => { if (e.pointerType !== "mouse") mx = my = -999; });
-  document.addEventListener("pointerleave", () => { mx = my = -999; });
-  addEventListener("pointerdown", () => {          // tap to skip the intro
-    const t = (performance.now() - t0) / 1000 + skip;
-    if (t < 3.8) skip += 3.8 - t;
-  });
-  addEventListener("keydown", e => { if (e.key === "Tab") skip = Math.max(skip, 20); });
-  addEventListener("resize", layout);
-
-  layout();
-  gl.enable(gl.BLEND);
-  gl.blendFunc(gl.ONE, gl.ONE);
-  gl.clearColor(.012, .012, .016, 1);
-
-  (function frame(now) {
-    const t = Math.max(0, (now - t0) / 1000) + skip;
-    const c = clamp((t - 3.8) / 2.6);
-    document.body.classList.toggle("on", c > .75);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform2f(U.uRes, W, H);
-    gl.uniform2f(U.uMouse, mx, my);
-    gl.uniform1f(U.uTime, still ? 0 : t);
-    gl.uniform1f(U.uG, clamp((t - .2) / 2.4));
-    gl.uniform1f(U.uC, c);
-    gl.uniform1f(U.uPx, unit);
-    gl.uniform1f(U.uDpr, dpr);
-    gl.uniform1f(U.uHot, hot);
-    gl.uniform1f(U.uFlash, t > 2.5 ? Math.exp(-(t - 2.5) * 3.5) : 0);
-    gl.drawArrays(gl.POINTS, 0, N);
-    requestAnimationFrame(frame);
-  })(t0);
-}
-</script>
+<script type="module" src="src/core/Scene.js" onerror="document.body.className='nogl'"></script>
 </body>
 </html>
