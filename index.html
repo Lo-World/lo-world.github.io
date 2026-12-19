@@ -7,56 +7,360 @@
 <meta name="description" content="Listen to Lo World.">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%;overflow:hidden;background:#030304;color:#eef2ff;font-family:"Century Gothic",sans-serif}
-canvas{position:fixed;inset:0;width:100%;height:100%}
+html,body{height:100%;overflow:hidden;background:#000;color:#eef2ff;font-family:"Century Gothic",sans-serif}
+canvas{position:fixed;inset:0;display:block}
 h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-/* link buttons. --k sets the size of every logo */
-nav a{--k:1.5;position:fixed;width:56px;height:56px;margin:-28px;color:inherit;text-decoration:none;border-radius:50%;opacity:0;visibility:hidden;transition:opacity 1.2s,visibility 1.2s}
-.on nav a{opacity:1;visibility:visible}
-a span{position:absolute;white-space:nowrap;line-height:0}
-a img{display:block;width:auto;height:calc(var(--h) * var(--k));filter:brightness(0) invert(1);transition:filter .3s,transform .3s}
-a.s img{opacity:.7}
-a:hover img,a:focus-visible img{filter:brightness(0) invert(1) drop-shadow(0 0 8px #9fbcff);transform:scale(1.1)}
-a:focus-visible{outline:1px solid #9fbcff}
+/* links: one row across the sky, level with the Lo. --k sets the size of every logo */
+nav{--k:1.5;position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);padding:clamp(14px,5vh,44px) max(3vw,12px) 0;display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:center;gap:4px 8px;opacity:0;visibility:hidden;transition:opacity 1.6s,visibility 1.6s}
+nav.on{opacity:1;visibility:visible}
+nav.wide{flex-wrap:nowrap;padding:0 12px}
+nav.wide a,.gap{flex:none}
+.gap{display:none}
+.wide .gap{display:block}
+nav a{display:block;padding:10px 12px;color:inherit;text-decoration:none;border-radius:12px;line-height:0}
+nav img{display:block;width:auto;height:calc(var(--h) * var(--k));filter:brightness(0) invert(1);transition:filter .3s,transform .3s}
+nav a.s img{opacity:.7}
+nav a:hover img,nav a:focus-visible img{filter:brightness(0) invert(1) drop-shadow(0 0 8px #9fbcff);transform:scale(1.1)}
+nav a:focus-visible{outline:1px solid #9fbcff}
+@media (max-width:900px){nav{--k:1.1}}
+@media (max-width:500px){nav{--k:.9}}
+@media (max-height:500px){nav{--k:.8}}
 
-/* which side of its star each logo sits on */
-.t span{bottom:44px;left:50%;transform:translateX(-50%)}
-.b span{top:44px;left:50%;transform:translateX(-50%)}
-.l span{right:44px;top:50%;transform:translateY(-50%)}
-.r span{left:44px;top:50%;transform:translateY(-50%)}
-
-/* phones upright, then phones sideways */
-@media (max-width:600px){nav a{--k:1.15}}
-@media (max-height:500px){nav a{--k:.85}}
-
-.nogl nav{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px}
-.nogl nav a{position:static;width:auto;margin:0;opacity:1;visibility:visible;display:flex;align-items:center}
-.nogl a span{position:static;transform:none}
+.nogl nav{position:fixed;inset:0;align-content:center;opacity:1;visibility:visible}
 </style>
-<script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
-        "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.webgpu.js",
-        "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.tsl.js"
-      }
-    }
-  </script>
 </head>
 <body>
-<div id="stage" aria-hidden="true"></div>
 <h1>Lo World</h1>
 <nav aria-label="Lo World on other platforms">
-<a class="b" style="--h:36px" href="https://open.spotify.com/artist/0fGmmU50oCV2JhQIrzb8YI?si=Au2jvzabTGqz0zfSdR8vLg"><span><img src="images/Spotify.png" alt="Spotify"></span></a>
-<a class="t" style="--h:21px" href="https://music.apple.com/za/artist/lo-world/1679452853"><span><img src="images/apple%20music.png" alt="Apple Music"></span></a>
-<a class="r" style="--h:27px" href="https://www.youtube.com/channel/UCE0hhk7Zp2euhPZcBgBF1Tg"><span><img src="images/YouTube.png" alt="YouTube"></span></a>
-<a class="l" style="--h:32px" href="https://link.deezer.com/s/35dwAY8RU0IfnWk1bOeEh"><span><img src="images/Deezer.png" alt="Deezer"></span></a>
-<a class="r" style="--h:15px" href="https://tidal.com/artist/38417584/u"><span><img src="images/Tidal.png" alt="Tidal"></span></a>
-<a class="b" style="--h:24px" href="https://music.amazon.com/artists/B0BNQNMVXY?ref=dm_sh_BMixkdXRmEd2itkCx6nmTfTKf"><span><img src="images/amazon%20music.png" alt="Amazon Music"></span></a>
-<a class="s t" style="--h:21px" href="https://www.instagram.com/lo.world/"><span><img src="images/Instagram.png" alt="Instagram"></span></a>
-<a class="s b" style="--h:23px" href="https://www.tiktok.com/@lo.world?is_from_webapp=1&amp;sender_device=pc"><span><img src="images/TikTok.png" alt="TikTok"></span></a>
+<a style="--h:36px" href="https://open.spotify.com/artist/0fGmmU50oCV2JhQIrzb8YI?si=Au2jvzabTGqz0zfSdR8vLg"><img src="images/Spotify.png" alt="Spotify"></a>
+<a style="--h:21px" href="https://music.apple.com/za/artist/lo-world/1679452853"><img src="images/apple%20music.png" alt="Apple Music"></a>
+<a style="--h:27px" href="https://www.youtube.com/channel/UCE0hhk7Zp2euhPZcBgBF1Tg"><img src="images/YouTube.png" alt="YouTube"></a>
+<a style="--h:32px" href="https://link.deezer.com/s/35dwAY8RU0IfnWk1bOeEh"><img src="images/Deezer.png" alt="Deezer"></a>
+<i class="gap"></i>
+<a style="--h:15px" href="https://tidal.com/artist/38417584/u"><img src="images/Tidal.png" alt="Tidal"></a>
+<a style="--h:24px" href="https://music.amazon.com/artists/B0BNQNMVXY?ref=dm_sh_BMixkdXRmEd2itkCx6nmTfTKf"><img src="images/amazon%20music.png" alt="Amazon Music"></a>
+<a class="s" style="--h:21px" href="https://www.instagram.com/lo.world/"><img src="images/Instagram.png" alt="Instagram"></a>
+<a class="s" style="--h:23px" href="https://www.tiktok.com/@lo.world?is_from_webapp=1&amp;sender_device=pc"><img src="images/TikTok.png" alt="TikTok"></a>
 </nav>
-<script type="module" src="src/core/Scene.js" onerror="document.body.className='nogl'"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+try {
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const nav = document.querySelector("nav");
+nav.querySelectorAll("a").forEach(a => { a.target = "_blank"; a.rel = "noopener"; });
+const uFade = { value: 0 };   // burst progress: 0 = every star still inside the Lo., 1 = landing page fully formed
+const LOGO = "M996 456 989 445 978 437 968 436 956 442 931 462 920 496 949 507 967 503 987 489 998 477 999 464ZM839 385 839 400 836 417 821 435 807 445 782 456 730 469 672 477 643 475 593 459 576 448 569 438 570 429 579 415 600 394 641 363 671 347 757 329 769 329 786 333 818 353 833 370ZM869 386 860 358 843 326 829 314 807 303 780 294 728 297 657 315 630 327 614 337 539 406 530 424 530 439 537 458 550 473 588 496 615 505 640 510 665 512 695 509 794 485 826 473 845 463 857 451 865 432 869 412ZM128 5 99 101 36 346 0 466 19 479 41 489 86 494 134 495 346 480 476 488 473 469 359 450 202 451 129 459 95 460 68 455 52 444 48 430 151 23 141 0Z";
+const cv = document.createElement("canvas"); cv.width = 1000; cv.height = 512;
+const cx = cv.getContext("2d");
+cx.fill(new Path2D(LOGO), "evenodd");
+const px = cx.getImageData(0, 0, 1000, 512).data, ink = [];
+for (let q = 0; q < 512000; q++) if (px[q * 4 + 3] > 128) ink.push(q);
+function inkPt() {
+  const q = ink[Math.random() * ink.length | 0];
+  return [(((q % 1000) + Math.random()) / 1000 - 0.5) * 1000 / 512, -((((q / 1000) | 0) + Math.random()) / 512 - 0.5)];
+}
+function makeAL(n) {   // each star's starting spot inside the Lo. (x, y) plus two random numbers
+  const a = new Float32Array(n * 4);
+  for (let k = 0; k < n; k++) { const p = inkPt(); a[k*4] = p[0]; a[k*4+1] = p[1]; a[k*4+2] = Math.random(); a[k*4+3] = Math.random(); }
+  return new THREE.BufferAttribute(a, 4);
+}
+const uLC = { value: new THREE.Vector3() }, uLHW = { value: 28 };
+const BURST = `
+  float kb = clamp(uF * 1.4 - aL.z * 0.4, 0.0, 1.0);
+  float e = 1.0 - pow(1.0 - kb, 3.0);
+  float vis = smoothstep(0.0, 0.12, kb);
+  float boost = 1.0 + 2.5 * (1.0 - e);
+  vec3 st = uLC + vec3(aL.xy * uLHW, (aL.w - 0.5) * 2.0);`;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 1000);
+camera.position.set(0, 12, 55);
+camera.lookAt(0, 8, -100);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x000000);
+document.body.insertBefore(renderer.domElement, document.body.firstChild);
+
+// Ocean of light
+const COLS = 420, ROWS = 150, pos = new Float32Array(COLS * ROWS * 3);
+let i = 0;
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  pos[i++] = (c - COLS / 2) * 1.2 + (Math.random() - 0.5);
+  pos[i++] = 0;
+  pos[i++] = 40 - r * 2.1 + (Math.random() - 0.5) * 1.5;
+}
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+geo.setAttribute('aL', makeAL(COLS * ROWS));
+const oceanMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 }, uCam: { value: camera.position }, uF: uFade, uLC, uLHW },
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `
+    uniform float uTime, uF, uLHW; uniform vec3 uCam, uLC; attribute vec4 aL;
+    varying float vBright; varying float vGlint;
+    void main() {
+      ${BURST}
+      vec3 p = position; float t = uTime, x = p.x, z = p.z;
+      float a1 = x*0.05 + t*0.6, a2 = z*0.07 + t*0.8, a3 = (x+z)*0.11 + t*1.1, a4 = x*0.2 - z*0.13 + t*1.6;
+      float h = sin(a1)*4.8 + sin(a2)*5.6 + sin(a3)*2.8 + sin(a4)*1.12;
+      float dx = cos(a1)*0.05*4.8 + cos(a3)*0.11*2.8 + cos(a4)*0.2*1.12;
+      float dz = cos(a2)*0.07*5.6 + cos(a3)*0.11*2.8 - cos(a4)*0.13*1.12;
+      p.y = h;
+      vec3 n = normalize(vec3(-dx, 1.0, -dz));
+      vec3 l = normalize(vec3(0.0, 27.5, -300.0) - p);
+      vec3 v = normalize(uCam - p);
+      float spec = pow(max(dot(n, normalize(l + v)), 0.0), 40.0);
+      float height01 = clamp(h / 14.0 + 0.5, 0.0, 1.0);
+      float facing = clamp(dot(n, l) * 0.5 + 0.5, 0.0, 1.0);
+      float base = 0.08 + 0.22 * height01 + 0.25 * facing * facing;
+      float fade = clamp(1.0 - length(uCam - p) / 340.0, 0.15, 1.0);
+      vBright = base * fade * vis * boost;
+      vGlint = clamp(spec * 2.5, 0.0, 1.0) * mix(1.0, 0.7, 1.0 - fade) * vis;
+      vec4 mv = modelViewMatrix * vec4(mix(st, p, e), 1.0);
+      gl_PointSize = (1.6 + vGlint * 2.5) * (260.0 / -mv.z);
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `
+    varying float vBright; varying float vGlint;
+    void main() {
+      float r = length(gl_PointCoord - 0.5);
+      if (r > 0.5) discard;
+      float soft = smoothstep(0.5, 0.0, r);
+      gl_FragColor = vec4((vec3(0.82, 0.88, 1.0) * vBright + vec3(1.0, 0.93, 0.75) * vGlint * 1.6) * soft, 1.0);
+    }`
+});
+scene.add(new THREE.Points(geo, oceanMat));
+
+// Moon of star dust
+const MOON_N = 3200, mp = new Float32Array(MOON_N * 3), mb = new Float32Array(MOON_N * 4);
+for (let k = 0; k < MOON_N; k++) {
+  const ang = Math.random() * 6.2832, rad = Math.sqrt(Math.random()) * 15;
+  const x = Math.cos(ang) * rad, y = Math.sin(ang) * rad;
+  mp[k*3] = x; mp[k*3+1] = 30.8 + y; mp[k*3+2] = -300;
+  const maria = Math.sin(x * 0.5) * Math.sin(y * 0.4 + 1) > 0.5 ? 0.55 : 1;
+  mb[k*4] = (0.45 + 0.4 * Math.random()) * maria * (rad > 13.2 ? 1.3 : 1);
+  mb[k*4+1] = 2.6; mb[k*4+2] = Math.random() * 6.28; mb[k*4+3] = 0.25;
+}
+const moonGeo = new THREE.BufferGeometry();
+moonGeo.setAttribute('position', new THREE.BufferAttribute(mp, 3));
+moonGeo.setAttribute('aB', new THREE.BufferAttribute(mb, 4));
+moonGeo.setAttribute('aL', makeAL(MOON_N));
+const moonMat = new THREE.ShaderMaterial({
+  uniforms: { uT: oceanMat.uniforms.uTime, uD: { value: renderer.getPixelRatio() }, uF: uFade, uLC, uLHW },
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `
+    uniform float uT, uD, uF, uLHW; uniform vec3 uLC; attribute vec4 aB, aL; varying vec3 vC;
+    void main() {
+      ${BURST}
+      float tw = 0.7 + 0.3 * sin(uT * (0.8 + aB.w * 2.0) + aB.z * 20.0);
+      vC = mix(vec3(0.65, 0.78, 1.0), vec3(1.0, 0.82, 0.6), aB.w) * aB.x * tw * 1.3 * vis * boost;
+      gl_PointSize = aB.y * uD;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(mix(st, position, e), 1.0);
+    }`,
+  fragmentShader: `
+    varying vec3 vC;
+    void main() {
+      float r = length(gl_PointCoord - 0.5);
+      if (r > 0.5) discard;
+      gl_FragColor = vec4(vC * pow(smoothstep(0.5, 0.0, r), 1.5), 1.0);
+    }`
+});
+scene.add(new THREE.Points(moonGeo, moonMat));
+
+// Deep starfield: 7,000 stars on a dome of layered depths, with a Milky Way band
+const SKY_REG = 5200, SKY_BAND = 1800, SKY_N = SKY_REG + SKY_BAND;
+const CAP = Math.cos(75 * Math.PI / 180);
+const kp = new Float32Array(SKY_N * 3), ks = new Float32Array(SKY_N * 4);
+const bandN = new THREE.Vector3(0.5, 0.25, 0.8).normalize();
+const bu = new THREE.Vector3().crossVectors(bandN, new THREE.Vector3(0, 1, 0)).normalize();
+const bv = new THREE.Vector3().crossVectors(bandN, bu).normalize();
+const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+for (let k = 0; k < SKY_N; k++) {
+  const d = new THREE.Vector3(), band = k >= SKY_REG;
+  if (!band) {
+    const cy = CAP + Math.random() * (1 - CAP), sy = Math.sqrt(1 - cy * cy), ph = Math.random() * 6.2832;
+    d.set(Math.cos(ph) * sy, cy, Math.sin(ph) * sy);
+  } else {
+    do {
+      const ph = Math.random() * 6.2832;
+      d.copy(bu).multiplyScalar(Math.cos(ph)).addScaledVector(bv, Math.sin(ph)).addScaledVector(bandN, gauss() * 0.09).normalize();
+    } while (d.y < CAP);
+  }
+  const R = 330 + Math.pow(Math.random(), 0.7) * 600;
+  kp[k*3] = d.x * R; kp[k*3+1] = d.y * R; kp[k*3+2] = d.z * R;
+  const m = Math.pow(Math.random(), band ? 3 : 5), depth = 1.0 - (R - 330) / 600 * 0.2;
+  ks[k*4]   = (band ? 0.55 + m * 0.8 : 1.0 + m * 1.6) * depth;
+  ks[k*4+1] = band ? 2.4 + m * 1.8 : 3.2 + m * 4.8;
+  ks[k*4+2] = Math.random() * 6.28;
+  ks[k*4+3] = band ? Math.random() * 0.35 : Math.random();
+}
+const skyGeo = new THREE.BufferGeometry();
+skyGeo.setAttribute('position', new THREE.BufferAttribute(kp, 3));
+skyGeo.setAttribute('aS', new THREE.BufferAttribute(ks, 4));
+skyGeo.setAttribute('aL', makeAL(SKY_N));
+const skyMat = new THREE.ShaderMaterial({
+  uniforms: { uT: oceanMat.uniforms.uTime, uD: { value: renderer.getPixelRatio() }, uF: uFade, uLC, uLHW, uMoon: { value: new THREE.Vector3(0, 30.8, -300).normalize() } },
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `
+    uniform float uT, uD, uF, uLHW; uniform vec3 uMoon, uLC; attribute vec4 aS, aL; varying vec3 vC;
+    void main() {
+      ${BURST}
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      float elev = (wp.y - cameraPosition.y) / length(wp.xyz - cameraPosition);
+      float horizon = smoothstep(0.0, 0.16, elev);
+      float moonFade = smoothstep(0.06, 0.17, distance(normalize(wp.xyz), uMoon));
+      float tw = 0.72 + 0.28 * sin(uT * (1.0 + fract(aS.z) * 1.6) + aS.z * 40.0);
+      tw = mix(tw, 1.0, smoothstep(0.15, 0.7, elev));
+      vC = mix(vec3(0.68, 0.80, 1.0), vec3(1.0, 0.86, 0.66), aS.w) * aS.x * tw * horizon * moonFade * vis * boost;
+      gl_PointSize = aS.y * uD;
+      gl_Position = projectionMatrix * viewMatrix * vec4(mix(st, wp.xyz, e), 1.0);
+    }`,
+  fragmentShader: `
+    varying vec3 vC;
+    void main() {
+      float r = length(gl_PointCoord - 0.5);
+      if (r > 0.5) discard;
+      gl_FragColor = vec4(vC * pow(smoothstep(0.5, 0.0, r), 0.8), 1.0);
+    }`
+});
+const stars = new THREE.Points(skyGeo, skyMat);
+const sky = new THREE.Group();
+sky.rotation.x = -50 * Math.PI / 180;
+sky.add(stars);
+scene.add(sky);
+
+// The Lo. made of stars (screen-space overlay): stars scatter in from the dark, form a big Lo. at screen centre,
+// then the Lo. flies up to sit above the moon, dimming to 25%.
+const LN = 14000, lp = new Float32Array(LN * 3), lr = new Float32Array(LN * 4);
+for (let k = 0; k < LN; k++) {
+  const p = inkPt(); lp[k*3] = p[0]; lp[k*3+1] = p[1];
+  for (let j = 0; j < 4; j++) lr[k*4+j] = Math.random();
+}
+const loGeo = new THREE.BufferGeometry();
+loGeo.setAttribute('position', new THREE.BufferAttribute(lp, 3));
+loGeo.setAttribute('aR', new THREE.BufferAttribute(lr, 4));
+const LU = { uG: { value: 0 }, uE: { value: 0 }, uHB: { value: 300 }, uH: { value: 150 }, uT: oceanMat.uniforms.uTime,
+  uFlash: { value: 0 }, uBig: { value: 0.5 }, uVis: { value: 0.15 }, uD: { value: renderer.getPixelRatio() }, uS: { value: 1000 },
+  uSz: { value: 1 }, uSzB: { value: 1.4 }, uFC: { value: new THREE.Vector2() } };
+const loMat = new THREE.ShaderMaterial({
+  uniforms: LU, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+  vertexShader: `
+    uniform float uG, uE, uHB, uH, uT, uFlash, uBig, uVis, uD, uS, uSz, uSzB; uniform vec2 uFC;
+    attribute vec4 aR; varying vec3 vC;
+    void main() {
+      float k = clamp(uG * 1.35 - aR.w * 0.35, 0.0, 1.0); k = k * k * k;
+      float a = aR.x * 6.2832 + (1.0 - k) * (aR.z - 0.5) * 3.0;
+      vec2 src = vec2(cos(a), sin(a)) * (0.25 + aR.y * 0.95) * uS;
+      float m = clamp(uE * 1.3 - aR.z * 0.3, 0.0, 1.0); m = m * m * (3.0 - 2.0 * m);
+      vec2 p = mix(src, position.xy * uHB, k);
+      p = mix(p, position.xy * uH + uFC, m);
+      p += vec2(sin(uT * 0.8 + aR.x * 40.0), cos(uT * 0.7 + aR.y * 40.0)) * 1.2 * k;
+      float tw = 0.75 + 0.25 * sin(uT * (1.0 + aR.y * 2.0) + aR.z * 30.0);
+      float br = mix(mix(0.9, uBig, k), uVis, m) * tw * (1.0 + uFlash * 1.6) * smoothstep(0.0, 0.25, uG);
+      vC = mix(vec3(0.68, 0.8, 1.0), vec3(1.0, 0.94, 0.8), aR.z * 0.45) * br;
+      gl_PointSize = (1.5 + aR.w * 1.8) * mix(uSzB, uSz, m) * uD;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 0.0, 1.0);
+    }`,
+  fragmentShader: `
+    varying vec3 vC;
+    void main() {
+      float r = length(gl_PointCoord - 0.5);
+      if (r > 0.5) discard;
+      gl_FragColor = vec4(vC * pow(smoothstep(0.5, 0.0, r), 1.2), 1.0);
+    }`
+});
+const loScene = new THREE.Scene(), loCam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
+const loPts = new THREE.Points(loGeo, loMat);
+loPts.frustumCulled = false;
+loScene.add(loPts);
+function sizeOverlay() {
+  loCam.left = -innerWidth / 2; loCam.right = innerWidth / 2; loCam.top = innerHeight / 2; loCam.bottom = -innerHeight / 2;
+  loCam.updateProjectionMatrix();
+  LU.uS.value = Math.max(innerWidth, innerHeight);
+}
+sizeOverlay();
+
+// Layout: Lo. sits just above the moon; the links form a row level with it (4 left, 4 right).
+// If the row can't fit, the links go back to the top of the sky and the Lo. shrinks to clear them.
+const MOON_TOP = new THREE.Vector3(0, 45.8, -300), pv = new THREE.Vector3(), dirV = new THREE.Vector3();
+const links = [...nav.querySelectorAll("a")], spacer = nav.querySelector(".gap");
+let lh = 100, wide = false, navH = 0;
+function moonY() {
+  camera.updateMatrixWorld();
+  pv.copy(MOON_TOP).project(camera);
+  return (1 - pv.y) / 2 * innerHeight;
+}
+function fit() {
+  const W = innerWidth, H = innerHeight, y = moonY();
+  const base = Math.max(40, Math.min(H * .19, 190, W * .8 * .512, y - 38));
+  wide = false; nav.classList.add("wide");
+  for (const k of [1.5, 1.3, 1.15, 1, .9]) {
+    lh = base;
+    spacer.style.width = lh * 1000 / 512 + 48 + "px";
+    nav.style.setProperty("--k", k);
+    const need = links.reduce((n, a) => n + a.getBoundingClientRect().width, 0) + spacer.offsetWidth + 72;
+    if (need <= W - 24) { wide = true; break; }
+  }
+  if (!wide) {
+    nav.classList.remove("wide"); nav.style.removeProperty("--k"); nav.style.top = "";
+    lh = Math.max(40, Math.min(base, y - 14 - nav.getBoundingClientRect().bottom - 8));
+  }
+  navH = nav.offsetHeight;
+  const frac = ink.length / 512000, STAR = 2.1;       // ink share of the logo box, and a star's effective area in px
+  const hb = Math.min(H * .36, W * .4);
+  LU.uH.value = lh; LU.uHB.value = hb; uLHW.value = hb / H * 69.28;
+  LU.uSz.value = Math.min(1.5, Math.max(.75, lh / 150));
+  LU.uSzB.value = Math.min(1.7, Math.max(.75, hb / 150));
+  LU.uVis.value = Math.min(.5, Math.max(.06, .25 * frac * lh * lh * 1000 / 512 / (LN * STAR * LU.uSz.value ** 2)));   // 25% visible
+  LU.uBig.value = Math.min(.9, Math.max(.2, .7 * frac * hb * hb * 1000 / 512 / (LN * STAR * LU.uSzB.value ** 2)));
+}
+nav.querySelectorAll("img").forEach(im => im.addEventListener("load", fit));
+addEventListener("load", fit);
+fit();
+
+const SPEED = 1.05, SKY_SPIN = 0.0156, clamp01 = x => Math.min(Math.max(x, 0), 1);
+const clock = new THREE.Clock();
+let skip = still ? 20 : 0;
+addEventListener("pointerdown", () => {            // tap to skip the intro
+  const T = clock.getElapsedTime() + skip;
+  if (T < 3.6) skip += 3.6 - T;
+});
+renderer.autoClear = false;
+function animate() {
+  requestAnimationFrame(animate);
+  const T = clock.getElapsedTime() + skip, t = still ? 0 : T;
+  oceanMat.uniforms.uTime.value = t;
+  LU.uG.value = clamp01((T - 0.6) / 2.6);                       // 1) black, then stars gather into the Lo.
+  LU.uFlash.value = T > 3.7 ? Math.exp(-(T - 3.7) * 3.5) : 0;   // 2) the Lo. flashes...
+  LU.uE.value = clamp01((T - 3.7) / 2.2);                       //    ...and flies up above the moon, dimming to 25%
+  uFade.value = clamp01((T - 3.7) / 3.4);                       // 3) its stars burst out and form the landing page
+  nav.classList.toggle("on", T > 6.2);                          // 4) links appear last
+  stars.rotation.y = t * SKY_SPIN;
+  camera.position.x = Math.sin(t * 0.08 * SPEED) * 6;
+  camera.position.y = 12 + Math.sin(t * 0.12 * SPEED) * 1.5;
+  camera.lookAt(0, 8, -100);
+  camera.updateMatrixWorld();
+  camera.getWorldDirection(dirV);
+  uLC.value.copy(camera.position).addScaledVector(dirV, 60);   // where the big Lo. sits in the 3D scene
+  const cy = moonY() - 14 - lh / 2;
+  LU.uFC.value.set(0, innerHeight / 2 - cy);
+  if (wide) nav.style.top = (cy + lh * .05 - navH / 2) + "px";
+  renderer.clear();
+  renderer.render(scene, camera);
+  renderer.render(loScene, loCam);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  sizeOverlay();
+  fit();
+});
+} catch (e) { console.error(e); document.body.className = "nogl"; }
+</script>
 </body>
 </html>
